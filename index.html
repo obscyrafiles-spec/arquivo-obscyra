@@ -148,5 +148,76 @@ footer .brand{color:var(--gold);font-size:12px;margin-bottom:6px}
     Pagamento seguro via Cakto · Garantia de 7 dias
   </div>
 </footer>
+<!-- OBSCYRA analytics: eventos anônimos (visitas por UTM, download da amostra, clique Cakto). Sem cookies, sem PII. Use ?no_track=1 para não registrar. -->
+<script>
+(function () {
+  try {
+    var ENDPOINT = "https://tedxpxrsrnefkbxpreun.supabase.co/rest/v1/landing_events";
+    var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlZHhweHJzcm5lZmtieHByZXVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2ODE0NzEsImV4cCI6MjExMzI1NzQ3MX0.CdlkZQTFgXZaZioRAiRxdjd1pFW-4Cw_3Wa4gPcnseA";
+    var params = new URLSearchParams(location.search);
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) {}
+    function sget(k) { try { return ss ? ss.getItem(k) : null; } catch (e) { return null; } }
+    function sset(k, v) { try { if (ss) ss.setItem(k, v); } catch (e) {} }
+    if (params.get("no_track") === "1") sset("obscyra_no_track", "1");
+    var noTrack = params.get("no_track") === "1" || sget("obscyra_no_track") === "1";
+
+    var utm = {};
+    ["utm_source", "utm_medium", "utm_campaign"].forEach(function (k) {
+      var v = params.get(k);
+      if (v) { v = v.trim().toLowerCase().slice(0, 100); sset("obscyra_" + k, v); }
+      else { v = sget("obscyra_" + k); }
+      utm[k] = v || null;
+    });
+    if (!utm.utm_source) {
+      try {
+        if (document.referrer) {
+          var h = new URL(document.referrer).hostname.replace(/^www\./, "");
+          if (h && h !== location.hostname) utm.utm_source = ("ref:" + h).slice(0, 100);
+        }
+      } catch (e) {}
+    }
+
+    function ref() {
+      try { if (!document.referrer) return null; var u = new URL(document.referrer); return (u.origin + u.pathname).slice(0, 300); } catch (e) { return null; }
+    }
+
+    function track(type) {
+      if (noTrack) return;
+      try {
+        var body = JSON.stringify({
+          event_type: type,
+          utm_source: utm.utm_source,
+          utm_medium: utm.utm_medium,
+          utm_campaign: utm.utm_campaign,
+          referrer: ref(),
+          page_path: location.pathname.slice(0, 300)
+        });
+        fetch(ENDPOINT, {
+          method: "POST",
+          keepalive: true,
+          headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: body
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    function onClick(ev) {
+      try {
+        var t = ev.target;
+        var a = t && t.closest ? t.closest("a[href]") : null;
+        if (!a) return;
+        var href = a.getAttribute("href") || "";
+        if (href.indexOf("pay.cakto.com.br") !== -1) track("cakto_click");
+        else if (/\.pdf(\?|#|$)/i.test(href) || a.hasAttribute("download")) track("sample_download");
+      } catch (e) {}
+    }
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("auxclick", function (ev) { if (ev.button === 1) onClick(ev); }, true);
+
+    track("page_view");
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
